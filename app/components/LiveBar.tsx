@@ -65,9 +65,34 @@ export function LiveBar({ onNavigate }: { onNavigate: (page: string) => void }) 
             </button>
           ))}
         </div>
+      ) : status === "loading" ? (
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className="rounded-xl border border-white/10 bg-zinc-950 p-4 animate-pulse">
+              <div className="flex items-center justify-between gap-3">
+                <div className="h-2.5 w-32 rounded bg-white/10" />
+                <div className="h-2.5 w-10 rounded bg-red-500/20" />
+              </div>
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="h-7 w-7 rounded-full bg-white/10" />
+                  <div className="h-3 w-20 rounded bg-white/10" />
+                </div>
+                <div className="h-4 w-10 rounded bg-white/10" />
+                <div className="flex items-center justify-end gap-2 min-w-0">
+                  <div className="h-3 w-20 rounded bg-white/10" />
+                  <div className="h-7 w-7 rounded-full bg-white/10" />
+                </div>
+              </div>
+              <div className="mt-4 border-t border-white/10 pt-2">
+                <div className="h-2.5 w-24 rounded bg-white/10" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <p className="mt-4 rounded-xl border border-white/10 bg-zinc-950 p-4 text-sm text-gray-400">
-          {status === "loading" ? "Checking live scores…" : "No live events are available right now."}
+          No live events are available right now.
         </p>
       )}
 

@@ -50,8 +50,9 @@ let sportsInFlight: Promise<SportsSnapshot> | null = null;
 
 const FOOTBALL_TTL_MS = 25_000;
 const SPORTS_TTL_MS = 60_000;
-const KEEP_PREVIOUS_MS = 10 * 60_000;
+const KEEP_PREVIOUS_MS = 30 * 60_000;
 const FOOTBALL_STORAGE_KEY = "tsd:live-football:v1";
+const SPORTS_STORAGE_KEY = "tsd:live-sports:v1";
 
 // Repeat visits (common on phones) paint the last slate immediately instead of
 // showing an empty bar while the API wakes up. The snapshot is revalidated by
@@ -59,7 +60,7 @@ const FOOTBALL_STORAGE_KEY = "tsd:live-football:v1";
 function readStoredFootball(): FootballSnapshot | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.sessionStorage.getItem(FOOTBALL_STORAGE_KEY);
+    const raw = window.localStorage.getItem(FOOTBALL_STORAGE_KEY);
     if (!raw) return null;
     const stored = JSON.parse(raw) as FootballSnapshot;
     if (!stored || !Array.isArray(stored.events)) return null;
@@ -73,7 +74,30 @@ function readStoredFootball(): FootballSnapshot | null {
 function storeFootball(snapshot: FootballSnapshot): void {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(FOOTBALL_STORAGE_KEY, JSON.stringify(snapshot));
+    window.localStorage.setItem(FOOTBALL_STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Private mode or a full quota: caching is optional.
+  }
+}
+
+function readStoredSports(): SportsSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(SPORTS_STORAGE_KEY);
+    if (!raw) return null;
+    const stored = JSON.parse(raw) as SportsSnapshot;
+    if (!stored || !stored.feeds) return null;
+    if (Date.now() - Number(stored.fetchedAt) > KEEP_PREVIOUS_MS) return null;
+    return stored;
+  } catch {
+    return null;
+  }
+}
+
+function storeSports(snapshot: SportsSnapshot): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SPORTS_STORAGE_KEY, JSON.stringify(snapshot));
   } catch {
     // Private mode or a full quota: caching is optional.
   }
@@ -184,6 +208,7 @@ async function getSportsSnapshot(force = false): Promise<SportsSnapshot> {
         fetchedAt: Date.now(),
       };
       cachedSports = snapshot;
+      storeSports(snapshot);
       return snapshot;
     })
     .catch((error) => {
@@ -214,24 +239,47 @@ export function useLiveSports() {
     if (!automatic) setRefreshing(true);
     // Both requests start together, but each result is applied as soon as it
     // arrives. Football therefore renders even when a slower sport times out.
-    const footballPromise = getFootballSnapshot(!automatic).then((snapshot) => {
-      setFootball(snapshot);
-      setStatus(snapshot.status === "error" ? "error" : "ready");
-    });
-    const sportsPromise = getSportsSnapshot(!automatic).then((snapshot) => {
-      setSports(snapshot);
-      setStatus("ready");
-    });
+    // Keep "loading" until we have something to show or both feeds settle, so
+    // the bar doesn't flash "No live events" before the slower feed arrives.
+    let settled = 0;
+    const maybeFinalize = () => {
+      settled += 1;
+      if (settled >= 2) setStatus((current) => (current === "loading" ? "ready" : current));
+    };
+    const footballPromise = getFootballSnapshot(!automatic)
+      .then((snapshot) => {
+        setFootball(snapshot);
+        if (snapshot.events.length > 0) {
+          setStatus(snapshot.status === "error" ? "error" : "ready");
+        }
+      })
+      .finally(maybeFinalize);
+    const sportsPromise = getSportsSnapshot(!automatic)
+      .then((snapshot) => {
+        setSports(snapshot);
+        const hasEvents = Object.values(snapshot.feeds).some((feed) => feed.events.length > 0);
+        if (hasEvents) setStatus("ready");
+      })
+      .finally(maybeFinalize);
     await Promise.allSettled([footballPromise, sportsPromise]);
+    setStatus((current) => (current === "loading" ? "ready" : current));
     setRefreshing(false);
   }, []);
 
   useEffect(() => {
     if (!cachedFootball) {
-      const stored = readStoredFootball();
-      if (stored) {
-        cachedFootball = stored;
-        setFootball(stored);
+      const storedFootball = readStoredFootball();
+      if (storedFootball) {
+        cachedFootball = storedFootball;
+        setFootball(storedFootball);
+        setStatus("ready");
+      }
+    }
+    if (!cachedSports) {
+      const storedSports = readStoredSports();
+      if (storedSports) {
+        cachedSports = storedSports;
+        setSports(storedSports);
         setStatus("ready");
       }
     }
@@ -272,4 +320,9 @@ export function useLiveSports() {
     refreshing,
     refresh,
   };
+}
+
+if (typeof window !== "undefined") {
+  void getFootballSnapshot();
+  void getSportsSnapshot();
 }

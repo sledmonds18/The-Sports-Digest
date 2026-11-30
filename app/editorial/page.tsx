@@ -90,6 +90,7 @@ export default function EditorialDeskPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passkeyInput, setPasskeyInput] = useState("");
   const [passkeyError, setPasskeyError] = useState("");
+  const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false);
   const [newsroomToken, setNewsroomToken] = useState("");
 
   const [articles, setArticles] = useState<NewsroomArticle[]>([]);
@@ -176,17 +177,52 @@ export default function EditorialDeskPage() {
     }
   }, [isAuthenticated, newsroomToken, activeDesk]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const entered = passkeyInput.trim();
     if (!entered) {
       setPasskeyError("Enter your newsroom passkey.");
       return;
     }
-    // The server performs the real check on the first newsroom request.
-    setNewsroomToken(entered);
-    setIsAuthenticated(true);
+
+    // Check the key against the server before unlocking the dashboard. The
+    // client gate is only a speed bump; the API makes the real decision.
+    // Verifying up front stops a wrong key from silently failing on the first
+    // queue request, which made the desk look broken on mobile.
+    setIsVerifyingPasskey(true);
     setPasskeyError("");
+
+    try {
+      const res = await fetch(`${apiBase}?status=all`, {
+        headers: { [EDITORIAL_TOKEN_HEADER]: entered },
+      });
+
+      if (res.status === 401) {
+        setPasskeyError(
+          "That passkey was rejected. Use the key configured for this site, or ask the Editor-in-Chief."
+        );
+        return;
+      }
+
+      if (!res.ok) {
+        setPasskeyError("The newsroom could not be reached. Try again.");
+        return;
+      }
+
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setArticles(json.data as NewsroomArticle[]);
+      }
+
+      setNewsroomToken(entered);
+      setIsAuthenticated(true);
+    } catch {
+      setPasskeyError(
+        "The newsroom could not be reached. Check your connection and try again."
+      );
+    } finally {
+      setIsVerifyingPasskey(false);
+    }
   };
 
   const handleSignOut = () => {
@@ -559,7 +595,7 @@ export default function EditorialDeskPage() {
               </label>
               <input
                 type="password"
-                placeholder="Enter passkey (e.g. digest2026)"
+                placeholder="Enter your newsroom passkey"
                 value={passkeyInput}
                 onChange={(e) => setPasskeyInput(e.target.value)}
                 className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-red-500 focus:outline-none"
@@ -571,14 +607,15 @@ export default function EditorialDeskPage() {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-red-600 py-3 font-bold text-white transition hover:bg-red-500"
+              disabled={isVerifyingPasskey}
+              className="w-full rounded-xl bg-red-600 py-3 font-bold text-white transition hover:bg-red-500 disabled:cursor-wait disabled:opacity-60"
             >
-              Enter Editorial Desk →
+              {isVerifyingPasskey ? "Checking passkey…" : "Enter Editorial Desk →"}
             </button>
           </form>
 
           <div className="mt-6 pt-5 border-t border-zinc-900 flex justify-between items-center text-xs text-zinc-500">
-            <span>Development Key: <code>digest2026</code></span>
+            <span>Need access? Ask the Editor-in-Chief.</span>
             <Link href="/" className="text-zinc-400 hover:text-white">
               Back to Site
             </Link>
@@ -612,7 +649,7 @@ export default function EditorialDeskPage() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setIsFilingOpen((open) => !open)}
@@ -667,7 +704,7 @@ export default function EditorialDeskPage() {
             </button>
           </div>
         </div>
-        <div className="mx-auto mt-4 flex max-w-7xl gap-2">
+        <div className="desk-scroll mx-auto mt-4 flex max-w-7xl gap-2 pb-2">
           {(["ghana", "international"] as const).map((desk) => <button key={desk} type="button" onClick={() => { setActiveDesk(desk); setSelectedSport(desk === "ghana" ? "All Sports" : "All International"); setFiling({ ...EMPTY_FILING, category: desk === "ghana" ? "Football" : "Premier League" }); setSourceHealth([]); }} className={`rounded-lg px-4 py-2 text-xs font-black uppercase tracking-wider ${activeDesk === desk ? "bg-red-600 text-white" : "border border-zinc-700 text-zinc-400"}`}>{desk} desk</button>)}
           <button
             type="button"
@@ -1180,14 +1217,14 @@ export default function EditorialDeskPage() {
             {currentTabArticles.map((article) => (
               <div
                 key={article.id}
-                className={`flex flex-col justify-between rounded-xl border p-5 ${
+                className={`flex min-w-0 flex-col justify-between rounded-xl border p-5 ${
                   article.status === "pending"
                     ? "border-amber-500/30 bg-zinc-950"
                     : "border-zinc-800 bg-zinc-900/60"
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-xs mb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-3">
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-bold uppercase tracking-wider text-[10px] ${
                         article.status === "pending"
@@ -1197,13 +1234,13 @@ export default function EditorialDeskPage() {
                     >
                       {article.category} · {article.status.toUpperCase()}
                     </span>
-                    <span className="text-[11px] text-zinc-500 truncate max-w-[200px]">
+                    <span className="min-w-0 text-[11px] text-zinc-500 truncate max-w-[200px]">
                       {article.discoverySource.sourceName}
                     </span>
                   </div>
 
                   <div className="flex flex-col sm:flex-row gap-3.5">
-                    {article.image && <div className="relative aspect-[16/10] sm:w-36 sm:h-24 shrink-0 overflow-hidden rounded-lg bg-zinc-900 border border-zinc-800">
+                    {article.image && <div className="relative aspect-[16/10] w-full min-w-0 sm:w-36 sm:h-24 shrink-0 overflow-hidden rounded-lg bg-zinc-900 border border-zinc-800">
                       <img
                         src={article.image}
                         alt={article.title}
@@ -1238,12 +1275,12 @@ export default function EditorialDeskPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3.5 border-t border-zinc-800 flex items-center justify-between gap-3">
-                  <span className="text-[11px] text-zinc-500 truncate">
+                <div className="mt-4 pt-3.5 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                  <span className="min-w-0 text-[11px] text-zinc-500 truncate">
                     By {article.author}
                   </span>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center justify-end gap-2 min-w-0">
                     <button
                       type="button"
                       onClick={() => setEditingArticle(article)}

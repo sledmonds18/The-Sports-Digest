@@ -285,6 +285,15 @@
                 CONTACT
                 </button>
 
+                {/* Editorial Desk — a real route, so it works on any device */}
+                <a
+                href="/editorial"
+                onClick={() => setMenu(false)}
+                tabIndex={menu ? 0 : -1}
+                >
+                EDITORIAL DESK 🔒
+                </a>
+
                 {/* Subscribe */}
                 <button
                 className="mcta"

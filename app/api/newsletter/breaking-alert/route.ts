@@ -103,7 +103,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { title, excerpt, category, author, slug } = body;
+    const { title, excerpt, category, author } = body;
 
     if (!title) {
       return Response.json(
@@ -111,6 +111,10 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    // Match the host the newsroom was opened on: the Vercel deployment URL
+    // today, the custom domain automatically once it is connected.
+    const siteUrl = new URL(request.url).origin;
 
     const apiKey = process.env.RESEND_API_KEY;
 
@@ -143,8 +147,8 @@ Reported by: ${author || "The Sports Digest Accra Desk"}
 Summary:
 ${excerpt}
 
-Read full verified coverage at:
-https://thesportsdigest.com/ghana-sports-news/${slug || ""}
+Read the latest verified coverage at:
+${siteUrl}
 ${sponsorBlock}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Responsible Sports Journalism · Accra, Ghana

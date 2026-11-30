@@ -339,21 +339,6 @@ export default function SportsDigest() {
       </div>
 
       {/* =========================
-          STRUCTURED DATA
-      ========================== */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "NewsMediaOrganization",
-            name: "The Sports Digest",
-            url: "https://thesportsdigest.com",
-          }),
-        }}
-      />
-
-      {/* =========================
           TOAST
       ========================== */}
       <Toast

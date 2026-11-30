@@ -28,6 +28,7 @@
                     "Awards",
                     "Careers",
                     "Advertise",
+                    "Editorial Desk",
                 ],
             },
             {
@@ -94,7 +95,9 @@
                                 <ul>
                                     {col.ls.map((link) => (
                                         <li key={link}>
-                                            <a href="">{link}</a>
+                                            <a href={link === "Editorial Desk" ? "/editorial" : ""}>
+                                                {link}
+                                            </a>
                                         </li>
                                     ))}
                                 </ul>
