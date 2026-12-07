@@ -222,7 +222,7 @@ function PlayerStatsSection({ playerStats }: { playerStats: unknown }) {
       <div className="mt-2 space-y-3">
         {boxScores.map((box) => (
           <div key={box.team} className="overflow-hidden rounded-xl border border-white/10">
-            <p className="border-b border-white/10 bg-white/[0.02] px-4 py-2.5 text-xs font-bold text-white">{box.team}</p>
+            <p className="border-b border-white/10 bg-white/2 px-4 py-2.5 text-xs font-bold text-white">{box.team}</p>
             {box.groups.map((group, groupIndex) => (
               <details
                 key={`${box.team}-${group.title}-${groupIndex}`}
@@ -238,7 +238,7 @@ function PlayerStatsSection({ playerStats }: { playerStats: unknown }) {
                   </span>
                 </summary>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[22rem] border-collapse text-left">
+                  <table className="w-full min-w-88 border-collapse text-left">
                     <thead>
                       <tr className="border-y border-white/10 text-[10px] uppercase tracking-wide text-gray-500">
                         <th className="sticky left-0 bg-zinc-950 px-4 py-2 text-left font-bold">Player</th>

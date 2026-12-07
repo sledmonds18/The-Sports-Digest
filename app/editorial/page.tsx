@@ -91,6 +91,7 @@ export default function EditorialDeskPage() {
   const [passkeyInput, setPasskeyInput] = useState("");
   const [passkeyError, setPasskeyError] = useState("");
   const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [newsroomToken, setNewsroomToken] = useState("");
 
   const [articles, setArticles] = useState<NewsroomArticle[]>([]);
@@ -167,6 +168,13 @@ export default function EditorialDeskPage() {
       console.error("Failed to load articles:", err);
     }
   };
+
+  useEffect(() => {
+    const handleScroll = () => setShowBackToTop(window.scrollY > 320);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -638,69 +646,76 @@ export default function EditorialDeskPage() {
       )}
 
       {/* TOP NAV BAR */}
-      <header className="border-b border-zinc-800 bg-zinc-950 px-6 py-4">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="rounded bg-red-600/20 px-2.5 py-1 text-xs font-black uppercase tracking-wider text-red-500">
-              Newsroom Desk
-            </span>
-            <h1 className="text-lg font-black tracking-tight sm:text-xl">
-              {activeDesk === "ghana" ? "Ghana" : "International"} Editorial Verification & Publishing Control
-            </h1>
+      <header className="border-b border-zinc-800 bg-zinc-950 px-4 py-4 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          {/* TITLE + UTILITY ACTIONS */}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="shrink-0 rounded bg-red-600/20 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-red-500">
+                Newsroom Desk
+              </span>
+              <h1 className="min-w-0 text-base font-black leading-tight tracking-tight sm:text-xl">
+                {activeDesk === "ghana" ? "Ghana" : "International"} Editorial Verification & Publishing Control
+              </h1>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-[11px] font-semibold text-zinc-300 transition hover:border-red-500 hover:text-red-400"
+              >
+                Public Site ↗
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                title="Lock the newsroom"
+                className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-[11px] font-semibold text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-100"
+              >
+                🔒 Lock Desk
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setIsFilingOpen((open) => !open)}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-bold text-zinc-200 transition hover:border-red-500 hover:text-white"
-              title="File a story manually from a correspondent, federation desk or press release"
-            >
-              <span>✍️ File Story</span>
-            </button>
+          {/* PRIMARY TOOLBAR — clear hierarchy, wraps neatly on phones */}
+          <div className="mt-4 flex flex-col gap-3 border-t border-zinc-800/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              <button
+                type="button"
+                onClick={() => setIsFilingOpen((open) => !open)}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-500/40 bg-red-600/10 px-3.5 py-2.5 text-xs font-bold text-red-200 transition hover:bg-red-600 hover:text-white sm:py-2"
+                title="File a story manually from a correspondent, federation desk or press release"
+              >
+                <span>✍️ File Story</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={handleCheckFeeds}
-              disabled={isCheckingFeeds}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-bold text-zinc-200 transition hover:border-zinc-500 hover:text-white disabled:opacity-50"
-              title="Check that every monitored Ghana sports feed is reachable"
-            >
-              <span>{isCheckingFeeds ? "Checking..." : "🔍 Check Feeds"}</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleCheckFeeds}
+                disabled={isCheckingFeeds}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-zinc-500 hover:text-white disabled:opacity-50 sm:py-2"
+                title="Check that every monitored source is reachable"
+              >
+                <span>{isCheckingFeeds ? "Checking..." : "🔍 Check Feeds"}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={handleRunCrawler}
-              disabled={isCrawling}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-bold text-zinc-200 transition hover:border-zinc-500 hover:text-white disabled:opacity-50"
-            >
-              <span>{isCrawling ? "Scanning Feeds..." : "⚡ Run Crawler Now"}</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleRunCrawler}
+                disabled={isCrawling}
+                className="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-zinc-500 hover:text-white disabled:opacity-50 sm:col-span-1 sm:py-2"
+              >
+                <span>{isCrawling ? "Scanning Feeds..." : "⚡ Run Crawler Now"}</span>
+              </button>
+            </div>
 
             <button
               type="button"
               onClick={handleReset}
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-400 hover:border-amber-500 hover:text-amber-400"
+              className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-zinc-800 bg-zinc-900/60 px-3.5 py-2 text-[11px] font-semibold text-zinc-500 transition hover:border-amber-500 hover:text-amber-400 sm:self-auto"
               title="Reset newsroom to seed state"
             >
               ↺ Reset Staging
-            </button>
-
-            <Link
-              href="/"
-              className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:border-red-500 hover:text-red-400"
-            >
-              View Public Site →
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-500 hover:border-zinc-600 hover:text-zinc-200"
-              title="Lock the newsroom"
-            >
-              Lock Desk
             </button>
           </div>
         </div>
@@ -1637,6 +1652,18 @@ export default function EditorialDeskPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Back to top"
+          title="Back to top"
+          className="fixed bottom-20 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-red-500/60 bg-red-600 text-lg font-bold text-white shadow-lg shadow-black/40 transition hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-400 sm:bottom-6 sm:right-6"
+        >
+          ↑
+        </button>
       )}
     </main>
   );
